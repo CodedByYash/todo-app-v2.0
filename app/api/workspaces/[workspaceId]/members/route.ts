@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import getUser from "@/lib/getUser";
 import { prisma } from "@/lib/prisma/prisma";
 import { AddMemberSchema } from "@/lib/schema/schema";
+import { notify } from "@/lib/notify";
 import { assertWorkspaceMember } from "@/lib/auth-guards";
 import {
   badRequest,
@@ -27,7 +28,7 @@ export async function POST(request: Request, { params }: Params) {
 
     const workspace = await prisma.workspace.findUnique({
       where: { id: workspaceId },
-      select: { id: true },
+      select: { id: true, workspacename: true },
     });
     if (!workspace) return notFound("Workspace not found");
 
@@ -55,6 +56,15 @@ export async function POST(request: Request, { params }: Params) {
       data: { userId, workspaceId, role },
       include: { user: { select: publicUserSelect } },
     });
+    if (userId !== user.id) {
+      await notify({
+        userId,
+        kind: "team",
+        title: "Added to a workspace",
+        body: `${user.name ?? "Someone"} added you to "${workspace.workspacename}" as ${role.toLowerCase()}.`,
+        href: "/team",
+      });
+    }
     return NextResponse.json(newMember, { status: 201 });
   } catch (error) {
     return serverError("ADD_WORKSPACE_MEMBER", error);

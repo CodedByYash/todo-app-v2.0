@@ -93,6 +93,7 @@ export const tasksSchema = z.object({
     .trim()
     .min(1, "Title is required")
     .max(255, "Title must be 255 characters or less"),
+  description: z.string().max(5000).nullish(),
   completed: z.boolean().default(false),
   priority: priority.default("no_priority"),
   dueDate: optionalDate,
@@ -102,6 +103,7 @@ export const tasksSchema = z.object({
 
 export const taskUpdateSchema = z.object({
   title: z.string().trim().min(1).max(255).optional(),
+  description: z.string().max(5000).nullish(),
   completed: z.boolean().optional(),
   priority: priority.optional(),
   dueDate: z
@@ -174,9 +176,75 @@ export const UserPreferenceSchema = z.object({
   language: z.string().min(2).optional(),
 });
 
+export const notificationKinds = ["info", "task", "reminder", "team", "system"] as const;
+
 export const NotificationSchema = z.object({
   title: z.string().min(1).max(255),
   body: z.string().min(1).max(2000),
+  kind: z.enum(notificationKinds).default("info"),
+  href: z
+    .string()
+    .max(500)
+    .regex(/^\/(?!\/)[^\s\\]*$/, "href must be an in-app path")
+    .nullish(),
+});
+
+export const notificationPatchSchema = z.object({
+  read: z.boolean().default(true),
+});
+
+export const notificationBulkSchema = z.object({ all: z.literal(true) });
+
+export const createTokenSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(60),
+});
+
+const webhookEvent = z.enum([
+  "task.created",
+  "task.updated",
+  "task.completed",
+  "task.deleted",
+]);
+const webhookEvents = z
+  .array(webhookEvent)
+  .min(1, "Select at least one event")
+  .transform((events) => [...new Set(events)]);
+
+export const createWebhookSchema = z.object({
+  url: z.string().trim().min(1, "URL is required").max(2000),
+  events: webhookEvents,
+});
+
+export const updateWebhookSchema = z.object({
+  url: z.string().trim().min(1).max(2000).optional(),
+  events: webhookEvents.optional(),
+  active: z.boolean().optional(),
+});
+
+export const importTaskSchema = z.object({
+  title: z.string().trim().min(1).max(255),
+  description: z.string().max(5000).nullish(),
+  priority: priority.nullish(),
+  dueDate: z
+    .string()
+    .nullish()
+    .refine((v) => !v || !Number.isNaN(Date.parse(v)), {
+      message: "Invalid date-time format",
+    }),
+  completed: z.boolean().nullish(),
+  completedAt: z
+    .string()
+    .nullish()
+    .refine((v) => !v || !Number.isNaN(Date.parse(v)), {
+      message: "Invalid date-time format",
+    }),
+  tags: z.array(z.string().trim().min(1).max(50)).max(20).nullish(),
+});
+
+// Items are validated one by one so a bad row is reported, not fatal.
+export const importSchema = z.object({
+  workspaceId: uuid("Invalid workspace ID"),
+  tasks: z.array(z.unknown()).max(500, "At most 500 tasks per import"),
 });
 
 export const ActivityLogSchema = z.object({

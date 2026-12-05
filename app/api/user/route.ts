@@ -6,6 +6,7 @@ import {
   badRequest,
   publicUserSelect,
   readJson,
+  rejectTokenAuth,
   serverError,
   unauthorized,
 } from "@/lib/api";
@@ -49,6 +50,8 @@ export async function PUT(request: Request) {
   try {
     const user = await getUser();
     if (!user) return unauthorized();
+    const denied = rejectTokenAuth(user);
+    if (denied) return denied;
 
     const parsed = settingsSchema.safeParse(await readJson(request));
     if (!parsed.success) return badRequest(parsed.error);

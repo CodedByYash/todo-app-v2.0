@@ -3,6 +3,20 @@
 A task manager with workspaces, tags, reminders, comments, attachments and team roles.
 Next.js 16 · React 19 · TypeScript · Tailwind v4 · Prisma 7 + Postgres · NextAuth v4.
 
+## What's in the app
+
+- **Dashboard**: today's focus, quick add, week strip, focus timer, streak, score, overdue, upcoming, reminders, team activity.
+- **Tasks**: list or board, view tabs (open, today, upcoming, overdue, no date, done), tag and priority filters.
+- **Calendar**: per-day load (free, light, busy, packed) with a high/medium/low/none split, plus a day panel.
+- **Analytics**: completion trend, productivity score, heatmap, best weekday and hour, priority and tag breakdowns, tips.
+- **Notifications**, **Team**, **Workspaces**, **Tags**, **Settings**.
+- **Integrations**: a private calendar feed (.ics), personal API tokens (`Authorization: Bearer tsk_…`), signed webhooks, CSV/JSON import and export. Slack, Notion, Google Calendar and GitHub are marked "Soon".
+- Press `Ctrl/Cmd+F` or `K` to search, `N` for a new task, `?` for all shortcuts.
+
+The design system ("Iris": slate + indigo, light/dark/system) lives in `app/globals.css`. The API is described in `docs/API_CONTRACT.md`.
+
+`npm run db:seed` creates 12 demo users, 4 workspaces and about 280 tasks (log in as `alex@taskito.dev` / `Password123!`) and prints a one-time demo API token. Set `CRON_SECRET` on Vercel so the reminder cron can run.
+
 ## Run locally
 
 ```bash
