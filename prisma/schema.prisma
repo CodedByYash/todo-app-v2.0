@@ -30,6 +30,8 @@ model User {
   activityLogs          ActivityLog[]
   comments              Comment[]
   reminders             Reminder[]
+  apiTokens             ApiToken[]
+  webhooks              Webhook[]
 }
 
 model Account{
@@ -76,7 +78,9 @@ model Workspace {
 model Task {
   id                    String            @id @default(uuid())
   title                 String
+  description           String?
   completed             Boolean           @default(false)
+  completedAt           DateTime?
   priority              priorityEnum      @default(no_priority)
   dueDate               DateTime?       // Optional; use @db.Date if only date needed
 
@@ -102,6 +106,8 @@ model Task {
   @@index([title])
   @@index([workspaceId, completed])
   @@index([userId])
+  @@index([userId, completedAt])
+  @@index([workspaceId, dueDate])
 }
 
 model Tag {
@@ -188,6 +194,7 @@ model UserPreference {
   enableTaskAutoSave          Boolean  @default(true)
   language                    String   @default("en")
   defaultWorkspaceId          String?
+  calendarToken               String?  @unique
 
   createdAt                   DateTime @default(now())
   updatedAt                   DateTime @updatedAt
@@ -199,10 +206,40 @@ model Notification {
   userId    String
   title     String
   body      String
+  kind      String   @default("info") // info | task | reminder | team | system
+  href      String?
   read      Boolean  @default(false)
   createdAt DateTime @default(now())
 
   @@index([userId, read])
+}
+
+model ApiToken {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  prefix      String
+  hashedToken String    @unique
+  lastUsedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Webhook {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url             String
+  events          String[]
+  secret          String
+  active          Boolean   @default(true)
+  lastStatus      Int?
+  lastDeliveredAt DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@index([userId])
 }
 
 model ActivityLog {

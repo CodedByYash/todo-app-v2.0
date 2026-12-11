@@ -1,44 +1,59 @@
+import { NextResponse } from "next/server";
 import getUser from "@/lib/getUser";
 import { prisma } from "@/lib/prisma/prisma";
-import { NextResponse } from "next/server";
+import { notificationPatchSchema } from "@/lib/schema/schema";
+import {
+  badRequest,
+  notFound,
+  readJson,
+  serverError,
+  unauthorized,
+} from "@/lib/api";
+import { notificationSelect } from "@/lib/notify";
 
-export async function PATCH(
-  _req: Request,
-  { params }: { params: Promise<{ id: string }> },
-) {
+type Params = { params: Promise<{ id: string }> };
+
+/** PATCH /api/notification/[id] {read?: boolean} — defaults to read. */
+export async function PATCH(request: Request, { params }: Params) {
   try {
     const user = await getUser();
-    if (!user?.id) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+    if (!user) return unauthorized();
 
     const { id } = await params;
-    if (!id) {
-      return NextResponse.json({ error: "Invalid id" }, { status: 400 });
-    }
+    // The body is optional (older clients send none).
+    const body = (await readJson(request)) ?? {};
+    const parsed = notificationPatchSchema.safeParse(body);
+    if (!parsed.success) return badRequest(parsed.error);
 
-    const existing = await prisma.notification.findFirst({
+    const result = await prisma.notification.updateMany({
       where: { id, userId: user.id },
+      data: { read: parsed.data.read },
     });
+    if (result.count === 0) return notFound("Notification not found");
 
-    if (!existing) {
-      return NextResponse.json(
-        { error: "Notification not found" },
-        { status: 404 },
-      );
-    }
-
-    const updated = await prisma.notification.update({
+    const updated = await prisma.notification.findUnique({
       where: { id },
-      data: { read: true },
+      select: notificationSelect,
     });
-
     return NextResponse.json(updated);
   } catch (error) {
-    console.error("[PATCH_NOTIFICATION]", error);
-    return NextResponse.json(
-      { error: "Failed to update notification" },
-      { status: 500 },
-    );
+    return serverError("PATCH_NOTIFICATION", error);
+  }
+}
+
+/** DELETE /api/notification/[id] */
+export async function DELETE(_request: Request, { params }: Params) {
+  try {
+    const user = await getUser();
+    if (!user) return unauthorized();
+
+    const { id } = await params;
+    const result = await prisma.notification.deleteMany({
+      where: { id, userId: user.id },
+    });
+    if (result.count === 0) return notFound("Notification not found");
+    return NextResponse.json({ deleted: result.count });
+  } catch (error) {
+    return serverError("DELETE_NOTIFICATION", error);
   }
 }

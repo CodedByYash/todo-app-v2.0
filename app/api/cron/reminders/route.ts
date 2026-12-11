@@ -34,10 +34,54 @@ export async function GET(request: Request) {
     if (already) continue;
 
     await prisma.notification.create({
-      data: { userId: task.userId, title: "Task Reminder", body },
+      data: {
+        userId: task.userId,
+        title: "Task Reminder",
+        body,
+        kind: "reminder",
+        href: `/tasks/${task.id}`,
+      },
     });
     created++;
   }
 
-  return NextResponse.json({ checked: tasks.length, created });
+  // Reminders that are due today (or came due within the last day).
+  const reminders = await prisma.reminder.findMany({
+    where: {
+      completed: false,
+      reminderDate: {
+        gte: new Date(now.getTime() - 24 * 60 * 60 * 1000),
+        lte: endOfToday,
+      },
+    },
+    select: { id: true, title: true, userId: true },
+  });
+
+  let remindersCreated = 0;
+  for (const reminder of reminders) {
+    const body = `Reminder: ${reminder.title}`;
+    const already = await prisma.notification.findFirst({
+      where: { userId: reminder.userId, body, createdAt: { gte: since } },
+      select: { id: true },
+    });
+    if (already) continue;
+
+    await prisma.notification.create({
+      data: {
+        userId: reminder.userId,
+        title: "Reminder due",
+        body,
+        kind: "reminder",
+        href: "/dashboard",
+      },
+    });
+    remindersCreated++;
+  }
+
+  return NextResponse.json({
+    checked: tasks.length,
+    created: created + remindersCreated,
+    tasks: created,
+    reminders: remindersCreated,
+  });
 }

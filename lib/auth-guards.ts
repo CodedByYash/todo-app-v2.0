@@ -36,6 +36,7 @@ export async function getTaskWithAccess(userId: string, taskId: string) {
   const task = await prisma.task.findUnique({
     where: { id: taskId },
     include: {
+      tags: { select: { id: true, name: true, color: true } },
       workspace: {
         select: {
           ownerId: true,

@@ -21,6 +21,15 @@ export function serverError(label: string, error: unknown) {
   return NextResponse.json({ error: "Internal server error" }, { status: 500 });
 }
 
+/**
+ * Personal access tokens may never manage tokens, webhooks or the profile.
+ * Returns a 403 response for token callers, null otherwise.
+ */
+export const rejectTokenAuth = (user: { via?: string }) =>
+  user.via === "token"
+    ? forbidden("This endpoint cannot be used with an API token")
+    : null;
+
 /** Parses a JSON body, returning null when it is missing or malformed. */
 export async function readJson(request: Request): Promise<unknown | null> {
   try {
